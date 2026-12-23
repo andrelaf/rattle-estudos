@@ -1,0 +1,38 @@
+-- Exercício 1.1: definições, computação e as primeiras provas.
+--
+-- AnTT não importa nada sozinho: nem ℕ, nem ≡, nem <. Cada nome vem de um `from .. use`.
+-- Operadores se importam com ◌ no lugar dos operandos, como ◌+◌.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌*◌, ◌≤◌
+from native.Bool use ltb
+from std.Bool use cond
+from std.Logic use ◌⊎◌
+from std.Path use refl, ◌≡◌
+
+-- `maior` é a mesma função que o guia da Rattle chama de `larger`.
+-- `abbrev` deixa as provas enxergarem a definição. Sem ele, a função fica "fechada"
+-- e nem `refl` consegue calcular `maior 3 7`.
+abbrev pub maior : ℕ → ℕ → ℕ
+maior x y = cond (ltb x y) y x
+
+-- Uma prova por cálculo: os dois lados reduzem ao mesmo valor.
+pub maior-exemplo : maior 3 7 ≡ 7
+maior-exemplo = refl
+
+-- `grind` junta aritmética, igualdades e divisão em casos (aqui, o `cond`).
+pub maior-ge-esquerdo : (x y : ℕ) → x ≤ maior x y
+maior-ge-esquerdo x y = grind
+
+pub maior-ge-direito : (x y : ℕ) → y ≤ maior x y
+maior-ge-direito x y = grind
+
+-- O resultado é um dos dois argumentos. `⊎` é o "ou" das provas.
+pub maior-e-um-deles : (x y : ℕ) → (maior x y ≡ x) ⊎ (maior x y ≡ y)
+maior-e-um-deles x y = grind
+
+-- Sem `abbrev`, a definição fica fechada. `unfolding` abre só dentro de uma prova.
+pub dobro : ℕ → ℕ
+dobro n = n + n
+
+pub dobro-e-vezes-dois : (n : ℕ) → dobro n ≡ 2 * n
+unfolding dobro
+dobro-e-vezes-dois n = omega

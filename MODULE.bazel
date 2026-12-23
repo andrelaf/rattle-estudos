@@ -1,0 +1,9 @@
+"""Estudos de Rattle: usa as regras do repositório oficial, que fica em third_party/rattle."""
+
+module(name = "rattle_estudos")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "third_party/rattle/rattle",
+)

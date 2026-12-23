@@ -1,0 +1,11 @@
+-- O vocabulário dos contratos do módulo 3. Cláusulas não chamam funções Rattle,
+-- então cada conceito que um contrato cita é definido aqui, em AnTT.
+from Prim.Native.Nat use ℕ
+from native.Bool use ltb
+from std.Bool use cond
+
+abbrev pub maior : ℕ → ℕ → ℕ
+maior x y = cond (ltb x y) y x
+
+abbrev pub limitar : ℕ → ℕ → ℕ → ℕ
+limitar valor baixo alto = cond (ltb valor baixo) baixo (cond (ltb alto valor) alto valor)

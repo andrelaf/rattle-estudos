@@ -1,0 +1,7 @@
+-- As provas do módulo 3. A tática padrão (`auto`) tenta toda meta que não tem prova escrita.
+-- Para as funções deste módulo ela basta. Se uma meta sobrar, o build imprime o nome dela,
+-- os fatos disponíveis e o texto para colar aqui.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

@@ -1,0 +1,7 @@
+-- Módulo 1: AnTT puro, a linguagem dos contratos e das provas da Rattle.
+-- Cada arquivo abaixo é um exercício resolvido. Verifique com:
+--   antt check antt/src
+
+pub mod Basico
+pub mod Listas
+pub mod Especificacoes

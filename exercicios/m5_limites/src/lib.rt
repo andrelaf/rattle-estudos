@@ -1,0 +1,43 @@
+// Módulo 5: eliminar a checagem de limites.
+//
+// Em Rattle, `v[i]` não tem checagem em tempo de execução: o índice precisa estar
+// provado dentro dos limites. Quem garante isso pode ser a própria função (por um
+// teste ou um laço) ou quem chama (por um `requires`). No segundo caso, o acesso
+// fica sem nenhum custo, e a garantia passa para o chamador.
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_em };
+
+/// 5.1 Acesso sem checagem: o chamador prova que `i` é válido.
+#[total]
+pub fn pegar(itens: &[u32], i: usize) -> u32
+    requires { i < length itens.now }
+    ensures { item_em itens.now i ≡ Some result }
+{
+    itens[i]
+}
+
+/// 5.2 Um chamador que cumpre a obrigação com um teste. Dentro do `if`,
+/// o verificador sabe que `i < itens.len()`, então a chamada a `pegar` prova.
+#[total]
+pub fn pegar_ou(itens: &[u32], i: usize, padrao: u32) -> u32
+    ensures dentro { i < length itens.now → item_em itens.now i ≡ Some result }
+    ensures fora { length itens.now ≤ i → result ≡ padrao }
+{
+    if i < itens.len() {
+        pegar(itens, i)
+    } else {
+        padrao
+    }
+}
+
+/// 5.3 O primeiro e o último item de uma lista que não pode estar vazia.
+/// O `requires` uma vez paga pelos dois acessos.
+#[total]
+pub fn pontas(itens: &[u32]) -> (u32, u32)
+    requires { 0 < length itens.now }
+    ensures primeiro { item_em itens.now 0 ≡ Some result.0 }
+    ensures ultimo { item_em itens.now (length itens.now - 1) ≡ Some result.1 }
+{
+    (itens[0], itens[itens.len() - 1])
+}

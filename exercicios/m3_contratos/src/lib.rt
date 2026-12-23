@@ -1,0 +1,51 @@
+// Módulo 3: contratos (`requires` e `ensures`) em funções simples.
+//
+// Fora do dialeto Rust, `+`, `-`, `/` e `as` não são checados em tempo de execução.
+// Cada um vira uma obrigação de prova: o build só passa se o AnTT provar que não há overflow.
+#![targets("x86_64-linux")]
+
+/// 3.1 O maior de dois números. `specs.maior` vem de specs/Lib.antt.
+#[total]
+pub fn maior(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.maior x y }
+{
+    if x < y { y } else { x }
+}
+
+/// 3.2 Somar sem overflow. Quem chama precisa provar que a soma cabe num u8.
+/// Nada checa o `requires` em tempo de execução: a prova faz esse papel.
+#[total]
+pub fn somar(x: u8, y: u8) -> u8
+    requires { x + y < 256 }
+    ensures { result ≡ x + y }
+{
+    x + y
+}
+
+/// 3.3 Limitar um valor a um intervalo. Repare que o contrato descreve
+/// o resultado inteiro, e não só "fica entre baixo e alto".
+#[total]
+pub fn limitar(valor: u32, baixo: u32, alto: u32) -> u32
+    requires { baixo ≤ alto }
+    ensures dentro { baixo ≤ result × result ≤ alto }
+    ensures exato { result ≡ specs.limitar valor baixo alto }
+{
+    if valor < baixo {
+        baixo
+    } else if valor > alto {
+        alto
+    } else {
+        valor
+    }
+}
+
+/// 3.4 A média de dois u8, sem somar primeiro (o que daria overflow).
+/// `prove!` declara um fato no meio do corpo, que as metas seguintes reaproveitam.
+#[total]
+pub fn media(a: u8, b: u8) -> u8
+    ensures { result ≡ (a + b) / 2 }
+{
+    let (meio_a, meio_b) = (a / 2, b / 2);
+    prove! { meio_a + meio_b < 256 };
+    meio_a + meio_b + (a % 2 + b % 2) / 2
+}

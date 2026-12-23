@@ -1,0 +1,44 @@
+-- Exercício 1.2: listas e indução.
+--
+-- Nos contratos da Rattle, um `Vec<u32>` ou um `&[u32]` aparece como `List ℕ`.
+-- Por isso vale treinar funções recursivas sobre listas e provas por indução.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
+from native.Bool use ltb
+from native.Nat use add_assoc, zero-add
+from std.Bool use cond
+from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
+from std.Path use refl, sym, ◌≡◌
+
+-- Soma de uma lista, definida por casos.
+abbrev pub soma : List ℕ → ℕ
+soma [] = 0
+soma (x ∷ resto) = x + soma resto
+
+pub soma-exemplo : soma [ 1, 2, 3 ] ≡ 6
+soma-exemplo = refl
+
+-- Indução é recursão: o caso `x ∷ xs` usa a própria prova para `xs`.
+-- Nenhuma tática faz indução sozinha, então a chamada recursiva entra como fato.
+pub soma-concat : (xs ys : List ℕ) → soma (xs ++ ys) ≡ soma xs + soma ys
+soma-concat [] ys = sym (zero-add (soma ys))
+soma-concat (x ∷ xs) ys = grind (soma-concat xs ys, add_assoc)
+
+-- `abaixo limite xs` guarda só os itens menores que `limite`.
+-- É a especificação de um filtro que vamos implementar em Rattle no módulo 4.
+abbrev pub abaixo : ℕ → List ℕ → List ℕ
+abaixo _ [] = []
+abaixo limite (x ∷ resto) = cond (ltb x limite) [ x ] [] ++ abaixo limite resto
+
+pub abaixo-exemplo : abaixo 5 [ 3, 9, 1, 7 ] ≡ [ 3, 1 ]
+abaixo-exemplo = refl
+
+-- O filtro "distribui" sobre a concatenação. É o lema que o invariante do laço
+-- vai precisar no módulo 4.
+pub abaixo-concat : (limite : ℕ) (xs ys : List ℕ) → abaixo limite (xs ++ ys) ≡ abaixo limite xs ++ abaixo limite ys
+abaixo-concat _ [] _ = refl
+abaixo-concat limite (x ∷ xs) ys = grind (append_assoc, abaixo-concat limite xs ys)
+
+-- O filtro nunca aumenta a soma.
+pub soma-abaixo : (limite : ℕ) (xs : List ℕ) → soma (abaixo limite xs) ≤ soma xs
+soma-abaixo _ [] = grind
+soma-abaixo limite (x ∷ xs) = grind (soma-concat [ x ] (abaixo limite xs), soma-concat [] (abaixo limite xs), soma-abaixo limite xs)

@@ -1,0 +1,3 @@
+# As mesmas opções que o módulo de exemplo da Rattle (tests/outside) usa.
+# Ajustes da sua máquina vão em user.bazelrc, que não entra no Git.
+try-import %workspace%/user.bazelrc

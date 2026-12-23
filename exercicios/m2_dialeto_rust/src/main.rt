@@ -1,0 +1,52 @@
+// Módulo 2: Rust comum, sem contratos e sem provas escritas à mão.
+//
+// A primeira linha liga o dialeto Rust. Nele, overflow e índice fora dos limites
+// dão panic em tempo de execução, como no Rust de sempre. A Rattle prova sozinha
+// que o programa é seguro quanto à memória, mas não que ele imprime o certo.
+#![dialect(Rust)]
+
+#[derive(Debug, Clone, Copy)]
+enum Tipo {
+    Credito,
+    Debito,
+}
+
+#[derive(Debug)]
+struct Lancamento {
+    descricao: &'static str,
+    centavos: u64,
+    tipo: Tipo,
+}
+
+fn saldo(lancamentos: &[Lancamento]) -> i64 {
+    let mut total: i64 = 0;
+    for l in lancamentos {
+        match l.tipo {
+            Tipo::Credito => total += l.centavos as i64,
+            Tipo::Debito => total -= l.centavos as i64,
+        }
+    }
+    total
+}
+
+fn maior_debito(lancamentos: &[Lancamento]) -> Option<&Lancamento> {
+    lancamentos
+        .iter()
+        .filter(|l| matches!(l.tipo, Tipo::Debito))
+        .max_by_key(|l| l.centavos)
+}
+
+fn main() {
+    let extrato = vec![
+        Lancamento { descricao: "Salário", centavos: 850_000, tipo: Tipo::Credito },
+        Lancamento { descricao: "Aluguel", centavos: 250_000, tipo: Tipo::Debito },
+        Lancamento { descricao: "Mercado", centavos: 92_350, tipo: Tipo::Debito },
+        Lancamento { descricao: "Reembolso", centavos: 4_500, tipo: Tipo::Credito },
+    ];
+
+    let total = saldo(&extrato);
+    println!("Saldo: {}.{:02}", total / 100, total % 100);
+    if let Some(l) = maior_debito(&extrato) {
+        println!("Maior débito: {} ({} centavos)", l.descricao, l.centavos);
+    }
+}

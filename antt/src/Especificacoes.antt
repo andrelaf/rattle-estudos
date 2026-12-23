@@ -1,0 +1,34 @@
+-- Exercício 1.3: proposições como tipos.
+--
+-- Um contrato `requires { P }` ou `ensures { Q }` é uma proposição do AnTT, ou seja, um tipo.
+-- Provar é construir um valor desse tipo. Este arquivo treina isso fora da Rattle.
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
+from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
+from native.Nat use le_of_suc-le-suc, not-suc-le-zero
+from std.List use List, [], ◌∷◌
+from std.Option use some
+from std.Path use refl, ◌≡◌
+
+-- "Todos os itens da lista são menores que o limite", como um tipo definido por casos.
+-- Tipos que dependem de valores são o coração dos contratos.
+abbrev pub TodosAbaixo : ℕ → List ℕ → Type 0
+TodosAbaixo _ [] = Unit {0}
+TodosAbaixo limite (x ∷ resto) = (x < limite) × TodosAbaixo limite resto
+
+-- Uma prova de uma proposição concreta: um valor do tipo, com `tt` para ⊤.
+pub todos-exemplo : TodosAbaixo 10 [ 1, 2, 3 ]
+-- A lista aninha à direita, então a prova também: (a , (b , (c , tt))).
+todos-exemplo = (omega, (omega, (omega, tt)))
+
+-- Um índice dentro dos limites sempre acha um item.
+-- É exatamente o que a Rattle exige do chamador de `v[i]`: provar `i < length v`.
+-- Feito à mão, por indução na lista e no índice:
+pub indice-valido : (xs : List ℕ) (i : ℕ) → i < length xs → (v : ℕ) × (get_elem? xs i ≡ some v)
+indice-valido [] i h = absurd (not-suc-le-zero h)
+indice-valido (x ∷ xs) zero h = (x, refl)
+indice-valido (x ∷ xs) (suc i) h = indice-valido xs i (le_of_suc-le-suc h)
+
+-- A biblioteca já tem esse lema. Procurar antes de provar economiza tempo:
+--   grep -RnE 'pub get_elem' third_party/rattle/antt/lib/native/src
+pub indice-valido-pela-biblioteca : (xs : List ℕ) (i : ℕ) → i < length xs → (v : ℕ) × (get_elem? xs i ≡ some v)
+indice-valido-pela-biblioteca xs i h = (get_or xs i 0, get_elem?-eq-get_or xs 0 h)

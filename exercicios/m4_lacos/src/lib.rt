@@ -1,0 +1,40 @@
+// Módulo 4: laços com invariantes e medidas.
+//
+// O AnTT não "executa" um laço. Para provar algo sobre ele, você dá um invariante
+// (um fato verdadeiro em toda volta) e, em código total, uma medida (um número que
+// sempre diminui, o que prova que o laço termina). Os dois ficam em proofs/Invariants.antt.
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_em };
+
+/// 4.1 Filtro: guarda os itens menores que `limite`. A especificação `abaixo`
+/// é a mesma do exercício 1.2 do módulo AnTT.
+#[total]
+pub fn filtrar(itens: &[u32], limite: u32) -> Vec<u32>
+    ensures { result ≡ specs.abaixo limite itens.now }
+{
+    let mut guardados = Vec::new();
+    for &x in itens {
+        if x < limite {
+            guardados.push(x);
+        }
+    }
+    guardados
+}
+
+/// 4.2 Busca linear. Os dois `ensures` cobrem os dois casos do resultado:
+/// se achou, o índice aponta para a chave; se não achou, a chave não está em lugar nenhum.
+#[total]
+pub fn buscar(itens: &[u32], chave: u32) -> Option<usize>
+    ensures achou { (i : ℕ) → result ≡ Some i → item_em itens.now i ≡ Some chave }
+    ensures nao_achou { result ≡ None → (i : ℕ) → item_em itens.now i ≢ Some chave }
+{
+    let mut i = 0;
+    while i < itens.len() {
+        if itens[i] == chave {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}

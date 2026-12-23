@@ -1,0 +1,34 @@
+-- Os invariantes e as medidas dos laços. Um laço recebe o nome da variável do `for`
+-- ou da primeira variável da condição do `while`.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.lacos.crate.given use buscar-given, filtrar-given
+from Rattle.lacos.specs use abaixo
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,
+    swap_permutes, take_next
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set
+from std.List use Perm, append-nil, append_assoc, map, reverse
+use std.List.Perm
+from std.Path use ap, subst, sym, ◌∙◌
+
+-- Em `filtrar`: o que já foi guardado, mais o filtro do que falta percorrer,
+-- é o filtro da lista inteira. `now.x-iterator` é o resto que o `for` ainda vai visitar.
+abbrev pub filtrar {𝓁} : filtrar-given {𝓁, _}
+filtrar = record {
+  loop-x = λ now. now.guardados ++ abaixo now.limite now.x-iterator ≡ abaixo now.limite now.itens.now;
+}
+
+-- Em `buscar`: nenhum índice antes de `i` tem a chave. A medida é quanto falta percorrer.
+abbrev pub buscar {𝓁} : buscar-given {𝓁, _}
+buscar = record {
+  loop-i = λ now. (j : ℕ) → j < now.i → get_elem? now.itens.now j ≢ Some now.chave;
+  loop-i-measure = λ now. length now.itens - now.i;
+}
