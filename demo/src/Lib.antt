@@ -1,0 +1,4 @@
+-- Demo: uma busca binária com contrato provado, só em AnTT.
+-- Verifique com ./scripts/demo.sh, da raiz do repositório.
+
+pub mod BuscaBinaria

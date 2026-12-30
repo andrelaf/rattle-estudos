@@ -25,17 +25,38 @@ pub fn maior(x: u8, y: u8) -> u8
 }
 ```
 
+## Demo rápida, sem o compilador
+
+A pasta `demo/` tem uma busca binária escrita e provada só em AnTT. Para rodar, basta montar o AnTT: cerca de 9 GiB de memória e 15 minutos, sem os 32 GiB do compilador da Rattle.
+
+```sh
+git submodule update --init --depth 1
+(cd third_party/rattle/antt && cargo build --release -p antt)
+./scripts/demo.sh
+```
+
+O que a demo mostra:
+
+- **O algoritmo:** o mesmo laço de `binary_search_by` da biblioteca padrão da Rattle, com `lo`, `hi` e `meio = lo + (hi - lo) / 2`.
+- **O contrato provado:** se a lista está ordenada, um `achou i` aponta uma posição dentro da lista que guarda o alvo, um `falta i` garante que o alvo não está na lista, e se o alvo está na lista a busca acha.
+- **Sem índice fora da lista:** o meio sempre fica abaixo do tamanho, que é a prova que a Rattle exige para `xs[meio]` sem checagem.
+- **Terminação:** o laço sempre termina, provado por uma medida (`hi - lo`) que encolhe a cada volta.
+- **Um erro recusado:** o script troca `lo = meio + 1` por `lo = meio`, o erro clássico que trava o laço, e o AnTT recusa a prova mostrando o caso que falha (`lo = 0`, `hi = 1`).
+
+A demo **não gera executável**. O AnTT calcula a função dentro das provas (por exemplo, `busca [1, 3, 5, 7, 9, 11] 7 ≡ achou 3`), mas transformar o código num binário é trabalho do compilador da Rattle, que é o que pede os 32 GiB.
+
 ## Estrutura
 
 | Pasta | Conteúdo |
 |---|---|
+| `demo/` | Demo: busca binária com contrato provado, só em AnTT |
 | `antt/` | Módulo 1: exercícios só de AnTT, a linguagem dos contratos e das provas |
 | `exercicios/m2_dialeto_rust/` | Rust comum provado seguro, sem contratos |
 | `exercicios/m3_contratos/` | Os primeiros contratos e o overflow como obrigação de prova |
 | `exercicios/m4_lacos/` | Invariantes e medidas de laços |
 | `exercicios/m5_limites/` | Acesso a vetor sem checagem de limites |
 | `third_party/rattle/` | O repositório oficial, como submódulo |
-| `scripts/` | `verificar-antt.sh` |
+| `scripts/` | `demo.sh` e `verificar-antt.sh` |
 
 Cada crate Rattle segue o padrão oficial: `src/` tem o código e os contratos, `specs/` o vocabulário dos contratos em AnTT, `proofs/` as provas.
 
@@ -45,6 +66,7 @@ O passo a passo está em [AMBIENTE.md](AMBIENTE.md). Em resumo:
 
 ```sh
 git submodule update --init --depth 1
+./scripts/demo.sh                                # demo
 ./scripts/verificar-antt.sh                      # módulo 1
 bazel build //exercicios/...                     # módulos 2 a 5, depois do bootstrap
 ```
@@ -57,6 +79,7 @@ A trilha completa, com o que vem nas próximas rodadas, está em [TRILHA.md](TRI
 
 | Módulo | Situação |
 |---|---|
+| Demo (busca binária) | Verificado: `antt check --no-cache` aceita as 17 declarações, e a versão com `lo = meio` é recusada |
 | 1. AnTT puro | Verificado: `antt check --no-cache` aceita as 18 declarações, e uma prova errada de propósito é recusada |
 | 2 a 5. Rattle | Escritos a partir dos exemplos oficiais (`docs/GUIDE.md`, `skills/rattle/SKILL.md`, `tests/`), mas **ainda não passaram pelo compilador** |
 

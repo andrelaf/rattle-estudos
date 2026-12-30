@@ -6,7 +6,7 @@ A Rattle não tem binário pronto: o compilador é escrito em Rattle e se compil
 
 - Linux x86-64 com AVX2. É a única plataforma suportada.
 - Para o bootstrap: 32 GiB de memória, cerca de 10 GB de disco, de 4 a 6 horas em 12 núcleos.
-- Para só o AnTT (módulo 1): cerca de 9 GiB de memória e 15 minutos.
+- Para só o AnTT (demo e módulo 1): cerca de 9 GiB de memória e 15 minutos.
 - `rustup`, `gcc`, Bash 4.4+, coreutils 8.31+ e o [Bazelisk](https://bazel.build/install/bazelisk) instalado como `bazel`.
 
 No Windows, use uma VM ou WSL2 com memória suficiente.
@@ -19,14 +19,17 @@ cd rattle-estudos
 git submodule update --init --depth 1
 ```
 
-## 2. Só o AnTT (basta para o módulo 1)
+## 2. Só o AnTT (basta para a demo e o módulo 1)
 
 ```sh
 cd third_party/rattle/antt
 cargo build --release -p antt
 cd ../../..
-ANTT=third_party/rattle/antt/target/release/antt ./scripts/verificar-antt.sh
+./scripts/demo.sh             # a demo da busca binária
+./scripts/verificar-antt.sh   # o módulo 1
 ```
+
+Os dois scripts acham o `antt` montado aqui sozinhos. Numa máquina de 4 núcleos e 15 GiB, a montagem levou 16 minutos e a memória da máquina ficou abaixo de 8 GiB. Depois disso, cada verificação leva cerca de um segundo.
 
 ## 3. O compilador da Rattle (módulos 2 em diante)
 

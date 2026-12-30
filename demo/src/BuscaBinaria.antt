@@ -1,0 +1,151 @@
+-- Demo: busca binária escrita e provada só em AnTT.
+--
+-- É o mesmo laço de `binary_search_by` da biblioteca padrão da Rattle
+-- (third_party/rattle/rattle/library/std/src/collections/vec_deque/search.rt):
+--
+--     let (mut low, mut high) = (0, self.len());
+--     while low < high {
+--         let middle = low + (high - low) / 2;
+--         match compare(self.get(middle).unwrap()) {
+--             Ordering::Less => low = middle + 1,
+--             Ordering::Equal => return Ok(middle),
+--             Ordering::Greater => high = middle,
+--         }
+--     }
+--     Err(low)
+--
+-- Lá o contrato é um `ensures` provado pelo compilador da Rattle. Aqui o algoritmo vira
+-- uma função do AnTT e o contrato vira teoremas sobre ela. Não sai executável, mas o
+-- AnTT calcula a função (veja os exemplos com `refl`) e confere cada prova.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+from native.Bool use ltb
+from native.List use get_or, length
+from std.Bool use cond
+from std.List use List, [], ◌∷◌
+from std.Logic use ◌≢◌
+from std.Path use refl, subst, ◌≡◌
+
+-- ## O modelo
+
+-- Nos contratos da Rattle, um `&[u32]` aparece como `List ℕ`. `em xs i` é o `xs[i]`.
+abbrev pub em : List ℕ → ℕ → ℕ
+em xs i = get_or xs i 0
+
+-- A pré-condição da busca: a lista está em ordem crescente.
+abbrev pub Ordenada : List ℕ → Type 0
+Ordenada xs = (i j : ℕ) → i ≤ j → j < length xs → em xs i ≤ em xs j
+
+-- O `Result<usize, usize>` do Rust: achou na posição i, ou falta e entraria na posição i.
+pub data Resultado : Type 0 where
+  achou : ℕ → Resultado
+  falta : ℕ → Resultado
+
+-- ## O algoritmo
+
+-- Uma volta do laço por chamada. O AnTT só aceita recursão que termina, então o laço
+-- recebe um combustível `k`, que diminui a cada volta. Provar que o combustível nunca
+-- acaba antes da hora é provar que o laço termina (veja `passo-correto`).
+abbrev pub passo : ℕ → List ℕ → ℕ → ℕ → ℕ → Resultado
+passo zero xs alvo lo hi = falta lo
+passo (suc k) xs alvo lo hi =
+    cond (ltb lo hi)
+      (cond (ltb (em xs (lo + (hi - lo) / 2)) alvo)
+         (passo k xs alvo (lo + (hi - lo) / 2 + 1) hi)
+         (cond (ltb alvo (em xs (lo + (hi - lo) / 2)))
+            (passo k xs alvo lo (lo + (hi - lo) / 2))
+            (achou (lo + (hi - lo) / 2))))
+      (falta lo)
+
+-- O tamanho da lista basta de combustível: cada volta encolhe o intervalo em pelo menos 1.
+abbrev pub busca : List ℕ → ℕ → Resultado
+busca xs alvo = passo (length xs) xs alvo 0 (length xs)
+
+-- O AnTT calcula a busca. Estas "execuções" são provas por cálculo.
+pub exemplo-acha : busca [ 1, 3, 5, 7, 9, 11 ] 7 ≡ achou 3
+exemplo-acha = refl
+
+pub exemplo-falta : busca [ 1, 3, 5, 7, 9, 11 ] 6 ≡ falta 3
+exemplo-falta = refl
+
+-- ## O contrato
+
+-- Tudo antes de `lo` é menor que o alvo.
+abbrev pub AbaixoAte : List ℕ → ℕ → ℕ → Type 0
+AbaixoAte xs alvo lo = (j : ℕ) → j < lo → em xs j < alvo
+
+-- Tudo de `hi` até o fim é maior que o alvo.
+abbrev pub AcimaDe : List ℕ → ℕ → ℕ → Type 0
+AcimaDe xs alvo hi = (j : ℕ) → hi ≤ j → j < length xs → alvo < em xs j
+
+-- O que a busca garante, em cada caso do resultado. É o `ensures` da função.
+abbrev pub Correto : List ℕ → ℕ → Resultado → Type 0
+Correto xs alvo (achou i) = (i < length xs) × (em xs i ≡ alvo)
+Correto xs alvo (falta i) = (i ≤ length xs) × AbaixoAte xs alvo i × AcimaDe xs alvo i
+
+-- ## As provas
+
+-- O índice do meio nunca sai da lista. Na Rattle, `xs[meio]` sem checagem em tempo de
+-- execução pede exatamente esta prova (módulo 5).
+pub meio-no-limite : (n lo hi : ℕ) → lo < hi → hi ≤ n → lo + (hi - lo) / 2 < n
+meio-no-limite n lo hi a b = omega
+
+-- A hipótese de indução: o passo com `k` de combustível já é correto, para quaisquer limites.
+abbrev pub HI : ℕ → List ℕ → ℕ → Type 0
+HI k xs alvo = (lo hi : ℕ) → lo ≤ hi → hi ≤ length xs → hi - lo ≤ k
+    → AbaixoAte xs alvo lo → AcimaDe xs alvo hi → Correto xs alvo (passo k xs alvo lo hi)
+
+-- O coração da demo. As hipóteses `AbaixoAte` e `AcimaDe` são o invariante do laço, e
+-- `hi - lo ≤ k` é a medida que garante que ele termina.
+pub passo-correto : (k : ℕ) (xs : List ℕ) (alvo lo hi : ℕ)
+    → Ordenada xs → lo ≤ hi → hi ≤ length xs → hi - lo ≤ k
+    → AbaixoAte xs alvo lo → AcimaDe xs alvo hi
+    → Correto xs alvo (passo k xs alvo lo hi)
+-- Sem combustível, o intervalo já está vazio (lo = hi) e o invariante dá a resposta.
+passo-correto zero xs alvo lo hi ord h1 h2 h3 esq dir = (omega, esq, λ j hj hn. dir j omega hn)
+-- Com combustível, `grind_qf` abre os três `cond` e fecha cada caso: "achou" sai das duas
+-- comparações falsas, e os outros dois saem da indução, em `r1` e `r2`.
+passo-correto (suc k) xs alvo lo hi ord h1 h2 h3 esq dir =
+    grind_qf (r1 (λ a b. passo-correto k xs alvo a b ord), r2 (λ a b. passo-correto k xs alvo a b ord))
+  where
+    -- O meio é menor que o alvo: como a lista é ordenada, tudo até o meio também é.
+    r1 : HI k xs alvo → lo < hi → em xs (lo + (hi - lo) / 2) < alvo
+        → Correto xs alvo (passo k xs alvo (lo + (hi - lo) / 2 + 1) hi)
+    r1 ih a b = ih (lo + (hi - lo) / 2 + 1) hi omega h2 omega
+        (λ j hj. grind (ord j (lo + (hi - lo) / 2) omega omega))
+        dir
+    -- O meio é maior que o alvo: tudo do meio em diante também é.
+    r2 : HI k xs alvo → lo < hi → alvo < em xs (lo + (hi - lo) / 2)
+        → Correto xs alvo (passo k xs alvo lo (lo + (hi - lo) / 2))
+    r2 ih a b = ih lo (lo + (hi - lo) / 2) omega omega omega
+        esq
+        (λ j hj hn. grind (ord (lo + (hi - lo) / 2) j hj hn))
+
+-- O contrato da busca inteira: no começo os dois lados do invariante são vazios.
+pub busca-correta : (xs : List ℕ) (alvo : ℕ) → Ordenada xs → Correto xs alvo (busca xs alvo)
+busca-correta xs alvo ord =
+    passo-correto (length xs) xs alvo 0 (length xs) ord omega omega omega
+      (λ j h. absurd omega)
+      (λ j h1 h2. absurd omega)
+
+-- ## O contrato em palavras
+
+-- Se achou, a posição está dentro da lista e guarda o alvo.
+pub achou-e-certo : (xs : List ℕ) (alvo i : ℕ) → Ordenada xs
+    → busca xs alvo ≡ achou i → (i < length xs) × (em xs i ≡ alvo)
+achou-e-certo xs alvo i ord e = subst (Correto xs alvo) e (busca-correta xs alvo ord)
+
+-- Se não achou, o alvo não está em lugar nenhum da lista.
+pub falta-e-certo : (xs : List ℕ) (alvo i : ℕ) → Ordenada xs
+    → busca xs alvo ≡ falta i → (j : ℕ) → j < length xs → em xs j ≢ alvo
+falta-e-certo xs alvo i ord e j hj =
+    let c : Correto xs alvo (falta i) = subst (Correto xs alvo) e (busca-correta xs alvo ord) in
+    grind (c.1 j, c.2 j)
+
+-- E a volta: se o alvo está na lista, a busca acha.
+pub esta-entao-acha : (xs : List ℕ) (alvo j : ℕ) → Ordenada xs
+    → j < length xs → em xs j ≡ alvo → (i : ℕ) × (busca xs alvo ≡ achou i)
+esta-entao-acha xs alvo j ord hj ej = go (busca xs alvo) refl
+  where
+    go : (r : Resultado) → busca xs alvo ≡ r → (i : ℕ) × (busca xs alvo ≡ achou i)
+    go (achou i) e = (i, e)
+    go (falta i) e = absurd (falta-e-certo xs alvo i ord e j hj ej)

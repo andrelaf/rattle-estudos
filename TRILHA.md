@@ -14,7 +14,7 @@ Cada módulo usa só o que os anteriores ensinaram. A coluna "Situação" diz o 
 | 8 | IO e claims | O contrato de `main`, `requires io`, o exemplo `cat` | Próxima rodada |
 | 9 | Threads | `Mutex` com níveis e ausência de deadlock (exemplo `counter`) | Próxima rodada |
 | 10 | `unsafe` e ponteiros | Provas à mão em lógica de separação (`docs/BY_HAND.md`) | Próxima rodada |
-| 11 | Projeto final | Uma estrutura pequena com especificação própria, por exemplo uma fila circular ou busca binária | Próxima rodada |
+| 11 | Projeto final | Uma estrutura pequena com especificação própria, por exemplo uma fila circular ou busca binária | Próxima rodada. A busca binária já existe só em AnTT, em `demo/` |
 
 
 ## Como estudar cada módulo
